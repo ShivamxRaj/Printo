@@ -163,10 +163,12 @@ export default function ShopkeeperDashboard({ shopId = 'shivam', onOpenRegisterM
           setClaimedAlertOrder(null);
         }
       } else {
-        alert(data.error || 'Payment verification failed');
+        console.error('[Mark Paid] Server error:', res.status, data);
+        alert(data.error || `Payment verification failed (Status ${res.status})`);
       }
     } catch (err) {
-      alert('Error updating payment status');
+      console.error('[Mark Paid] Network error:', err);
+      alert(`Network error — check your internet connection and try again.\n\n(${err.message})`);
     }
   };
 
