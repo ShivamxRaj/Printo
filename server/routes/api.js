@@ -114,7 +114,7 @@ module.exports = function (io, connectedAgents) {
     const isAgentConnected = !!connectedAgents[shop.id];
     res.json({
       ...shop,
-      status: isAgentConnected ? 'online' : (shop.status || 'offline')
+      status: isAgentConnected ? 'online' : 'offline'
     });
   });
 

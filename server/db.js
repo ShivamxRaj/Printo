@@ -24,7 +24,7 @@ const defaultData = {
         idCard: 10.0,        // ₹10 per Color ID/Aadhaar card
         minOrder: 1.0        // Minimum order ₹1
       },
-      status: 'online',
+      status: 'offline',
       activePrinter: 'Default Windows Printer',
       createdAt: new Date().toISOString()
     },
