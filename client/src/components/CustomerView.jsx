@@ -716,7 +716,6 @@ export default function CustomerView({ shopId = 'shivam' }) {
                     <input
                       type="file"
                       accept="image/*"
-                      capture="environment"
                       onChange={handleFrontChange}
                       className="hidden"
                     />
@@ -740,7 +739,6 @@ export default function CustomerView({ shopId = 'shivam' }) {
                     <input
                       type="file"
                       accept="image/*"
-                      capture="environment"
                       onChange={handleBackChange}
                       className="hidden"
                     />
