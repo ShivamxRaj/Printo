@@ -57,9 +57,6 @@ export default function StandeePoster({ shopId = 'shivam' }) {
               className="h-12 w-auto object-contain select-none"
             />
           </div>
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-50 border border-amber-200 text-[#b84b00] text-xs font-bold tracking-widest uppercase">
-            100% Automated Self-Service
-          </div>
           <h1 className="text-4xl font-bold text-slate-950 tracking-tight">
             INSTANT SMART PRINTING
           </h1>
