@@ -5,7 +5,7 @@ const cors = require('cors');
 const path = require('path');
 const fs = require('fs');
 const db = require('./db');
-const { securityHeaders, sanitizeId, sanitizeText, getAgentAuthKey } = require('./security');
+const { securityHeaders, sanitizeId, sanitizeText, getAgentAuthKey, verifyToken } = require('./security');
 
 const app = express();
 app.set('trust proxy', 1);
@@ -56,11 +56,21 @@ app.get('/uploads/:filename', (req, res) => {
     return res.status(403).send('Forbidden');
   }
 
+  // Require valid short-lived agent print token so customer documents cannot be viewed or leaked publicly
+  const authHeader = req.headers.authorization;
+  const bearerToken = authHeader && authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : null;
+  const token = String(req.query.token || bearerToken || '').trim();
+  const payload = verifyToken(token);
+  if (!payload || payload.purpose !== 'agent_print' || payload.file !== filename) {
+    return res.status(403).send('Forbidden: Direct public file access is disabled for customer privacy.');
+  }
+
   if (!fs.existsSync(filePath)) {
     return res.status(404).send('File not found or expired');
   }
 
   res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader('Cache-Control', 'no-store');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Content-Security-Policy', "default-src 'none'");
   res.setHeader('Content-Disposition', 'inline; filename="printo-document.pdf"');

@@ -172,27 +172,45 @@ export default function ShopkeeperDashboard({ shopId = 'shivam', onOpenRegisterM
     }
   };
 
+  // Shared silent print / reprint helper (sends directly to Desktop Print Agent without exposing PDF in browser)
+  const sendOrderToPrinter = async (orderId, orderCode, label = 'Print') => {
+    try {
+      const res = await fetch(`${API_BASE}/api/orders/${orderId}/reprint`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ orderCode })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        alert(`✓ ${label} command sent to ${activePrinter || 'printer'}!`);
+        return true;
+      }
+      alert(data.error || `${label} failed`);
+      return false;
+    } catch (err) {
+      alert(`Error triggering ${label.toLowerCase()}`);
+      return false;
+    }
+  };
+
+  // Direct silent print from dashboard (no browser PDF preview/download for customer privacy)
+  const handleDirectPrint = async (order) => {
+    if (order.paymentStatus !== 'paid') {
+      alert('Please mark the order as Paid first (click PENDING / Verify & Print) to print.');
+      return;
+    }
+    await sendOrderToPrinter(order.id, order.orderCode, 'Print');
+  };
+
   // Trigger Reprint
   const handleTriggerReprint = async () => {
     if (!reprintModalOrder) return;
-    try {
-      const res = await fetch(`${API_BASE}/api/orders/${reprintModalOrder.id}/reprint`, {
-        method: 'POST',
-        headers: { 
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ orderCode: reprintCode })
-      });
-      const data = await res.json();
-      if (res.ok) {
-        alert(`✓ Reprint command sent to ${activePrinter || 'printer'}!`);
-        setReprintModalOrder(null);
-        setReprintCode('');
-      } else {
-        alert(data.error || 'Reprint failed');
-      }
-    } catch (err) {
-      alert('Error triggering reprint');
+    const ok = await sendOrderToPrinter(reprintModalOrder.id, reprintCode, 'Reprint');
+    if (ok) {
+      setReprintModalOrder(null);
+      setReprintCode('');
     }
   };
 
@@ -670,16 +688,14 @@ export default function ShopkeeperDashboard({ shopId = 'shivam', onOpenRegisterM
 
                         <div className="flex items-center gap-2">
                           {o.fileUrl && (
-                            <a
-                              href={o.fileUrl.startsWith('http') ? o.fileUrl : `${API_BASE}${o.fileUrl}`}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="px-2.5 py-1 bg-amber-50 hover:bg-amber-100 text-[#b84b00] font-bold rounded-lg transition-all text-[11px] inline-flex items-center gap-1 border border-amber-200/60"
-                              title="Open document in browser to view or print manually"
+                            <button
+                              onClick={() => handleDirectPrint(o)}
+                              className="px-2.5 py-1 bg-amber-50 hover:bg-amber-100 text-[#b84b00] font-bold rounded-lg transition-all text-[11px] inline-flex items-center gap-1 border border-amber-200/60 cursor-pointer"
+                              title="Send directly to Desktop Print Agent (privacy-safe, no screen preview)"
                             >
                               <Printer className="w-3 h-3" />
                               <span>Print</span>
-                            </a>
+                            </button>
                           )}
                           <button
                             onClick={() => {
@@ -765,16 +781,14 @@ export default function ShopkeeperDashboard({ shopId = 'shivam', onOpenRegisterM
                           <td className="py-3 text-right">
                             <div className="flex items-center justify-end gap-1.5">
                               {o.fileUrl && (
-                                <a
-                                  href={o.fileUrl.startsWith('http') ? o.fileUrl : `${API_BASE}${o.fileUrl}`}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  className="px-2.5 py-1 bg-amber-50 hover:bg-amber-100 text-[#b84b00] font-bold rounded-lg transition-all text-[11px] inline-flex items-center gap-1"
-                                  title="Open document in browser to view or print manually"
+                                <button
+                                  onClick={() => handleDirectPrint(o)}
+                                  className="px-2.5 py-1 bg-amber-50 hover:bg-amber-100 text-[#b84b00] font-bold rounded-lg transition-all text-[11px] inline-flex items-center gap-1 cursor-pointer"
+                                  title="Send directly to Desktop Print Agent (privacy-safe, no screen preview)"
                                 >
                                   <Printer className="w-3 h-3" />
                                   <span>Print</span>
-                                </a>
+                                </button>
                               )}
                               <button
                                 onClick={() => {

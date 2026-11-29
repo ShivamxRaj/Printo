@@ -534,6 +534,14 @@ if %errorlevel% neq 0 (
   /**
    * Shared helper: marks an order paid, broadcasts real-time updates, and dispatches print job to desktop agent.
    */
+  function buildSignedFileUrl(req, order) {
+    const host = req.get('host') || '';
+    const protocol = req.headers['x-forwarded-proto'] || (host.includes('localhost') || host.includes('127.0.0.1') ? 'http' : 'https');
+    const filename = order.tempFileId ? `${order.tempFileId}.pdf` : path.basename(order.fileUrl || '');
+    const fileToken = createToken({ purpose: 'agent_print', file: filename, orderId: order.id }, 15 * 60 * 1000);
+    return `${protocol}://${host}${order.fileUrl}?token=${encodeURIComponent(fileToken)}`;
+  }
+
   function markOrderPaidAndDispatch(req, order, transactionId) {
     const updatedOrder = db.updateOrder(order.id, {
       paymentStatus: 'paid',
@@ -547,9 +555,7 @@ if %errorlevel% neq 0 (
 
     const agentSocket = connectedAgents[order.shopId];
     if (agentSocket) {
-      const host = req.get('host') || '';
-      const protocol = req.headers['x-forwarded-proto'] || (host.includes('localhost') || host.includes('127.0.0.1') ? 'http' : 'https');
-      const fullPdfUrl = `${protocol}://${host}${order.fileUrl}`;
+      const fullPdfUrl = buildSignedFileUrl(req, order);
       const printJob = {
         orderId: order.id,
         orderCode: order.orderCode,
@@ -689,9 +695,7 @@ if %errorlevel% neq 0 (
       return res.status(503).json({ error: 'Desktop Print Agent is offline on the shopkeeper PC' });
     }
 
-    const host = req.get('host') || '';
-    const protocol = req.headers['x-forwarded-proto'] || (host.includes('localhost') || host.includes('127.0.0.1') ? 'http' : 'https');
-    const fullPdfUrl = `${protocol}://${host}${order.fileUrl}`;
+    const fullPdfUrl = buildSignedFileUrl(req, order);
     const printJob = {
       orderId: order.id,
       orderCode: order.orderCode,
