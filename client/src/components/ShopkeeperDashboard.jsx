@@ -147,8 +147,7 @@ export default function ShopkeeperDashboard({ shopId = 'shivam', onOpenRegisterM
       const res = await fetch(`${API_BASE}/api/orders/${orderId}/verify-payment`, {
         method: 'POST',
         headers: { 
-          'Content-Type': 'application/json',
-          ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+          'Content-Type': 'application/json'
         },
         body: JSON.stringify({ transactionId: 'MANUAL_' + Date.now() })
       });
@@ -178,8 +177,7 @@ export default function ShopkeeperDashboard({ shopId = 'shivam', onOpenRegisterM
       const res = await fetch(`${API_BASE}/api/orders/${reprintModalOrder.id}/reprint`, {
         method: 'POST',
         headers: { 
-          'Content-Type': 'application/json',
-          ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+          'Content-Type': 'application/json'
         },
         body: JSON.stringify({ orderCode: reprintCode })
       });
