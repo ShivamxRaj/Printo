@@ -214,6 +214,36 @@ export default function ShopkeeperDashboard({ shopId = 'shivam', onOpenRegisterM
     }
   };
 
+  // Single contextual Print / Reprint button per order (avoids duplicate actions)
+  const renderPrintActionButton = (o) => {
+    const alreadyPrintedOrSent = ['sent_to_printer', 'printing', 'completed', 'reprinting'].includes(o.printStatus);
+    if (alreadyPrintedOrSent) {
+      return (
+        <button
+          onClick={() => {
+            setReprintModalOrder(o);
+            setReprintCode(o.orderCode);
+          }}
+          className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-lg transition-all text-[11px] cursor-pointer"
+          title="Re-send order to printer (requires 4-digit PIN confirmation)"
+        >
+          Reprint
+        </button>
+      );
+    }
+
+    return (
+      <button
+        onClick={() => handleDirectPrint(o)}
+        className="px-2.5 py-1 bg-amber-50 hover:bg-amber-100 text-[#b84b00] font-bold rounded-lg transition-all text-[11px] inline-flex items-center gap-1 border border-amber-200/60 cursor-pointer"
+        title="Send directly to Desktop Print Agent (privacy-safe, no screen preview)"
+      >
+        <Printer className="w-3 h-3" />
+        <span>Print</span>
+      </button>
+    );
+  };
+
   // Calculate quick metrics
   const totalRevenue = orders
     .filter(o => o.paymentStatus === 'paid')
@@ -687,25 +717,7 @@ export default function ShopkeeperDashboard({ shopId = 'shivam', onOpenRegisterM
                         </span>
 
                         <div className="flex items-center gap-2">
-                          {o.fileUrl && (
-                            <button
-                              onClick={() => handleDirectPrint(o)}
-                              className="px-2.5 py-1 bg-amber-50 hover:bg-amber-100 text-[#b84b00] font-bold rounded-lg transition-all text-[11px] inline-flex items-center gap-1 border border-amber-200/60 cursor-pointer"
-                              title="Send directly to Desktop Print Agent (privacy-safe, no screen preview)"
-                            >
-                              <Printer className="w-3 h-3" />
-                              <span>Print</span>
-                            </button>
-                          )}
-                          <button
-                            onClick={() => {
-                              setReprintModalOrder(o);
-                              setReprintCode(o.orderCode);
-                            }}
-                            className="px-2.5 py-1 bg-slate-200/80 hover:bg-slate-300 text-slate-700 font-bold rounded-lg transition-all text-[11px] cursor-pointer"
-                          >
-                            Reprint
-                          </button>
+                          {renderPrintActionButton(o)}
                         </div>
                       </div>
                     </div>
@@ -723,7 +735,7 @@ export default function ShopkeeperDashboard({ shopId = 'shivam', onOpenRegisterM
                         <th className="pb-2.5">Amount</th>
                         <th className="pb-2.5">Payment</th>
                         <th className="pb-2.5">Printer Status</th>
-                        <th className="pb-2.5 text-right">Reprint</th>
+                        <th className="pb-2.5 text-right">Action</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -780,25 +792,7 @@ export default function ShopkeeperDashboard({ shopId = 'shivam', onOpenRegisterM
                           </td>
                           <td className="py-3 text-right">
                             <div className="flex items-center justify-end gap-1.5">
-                              {o.fileUrl && (
-                                <button
-                                  onClick={() => handleDirectPrint(o)}
-                                  className="px-2.5 py-1 bg-amber-50 hover:bg-amber-100 text-[#b84b00] font-bold rounded-lg transition-all text-[11px] inline-flex items-center gap-1 cursor-pointer"
-                                  title="Send directly to Desktop Print Agent (privacy-safe, no screen preview)"
-                                >
-                                  <Printer className="w-3 h-3" />
-                                  <span>Print</span>
-                                </button>
-                              )}
-                              <button
-                                onClick={() => {
-                                  setReprintModalOrder(o);
-                                  setReprintCode(o.orderCode);
-                                }}
-                                className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-lg transition-all text-[11px] cursor-pointer"
-                              >
-                                Reprint
-                              </button>
+                              {renderPrintActionButton(o)}
                             </div>
                           </td>
                         </tr>
