@@ -197,7 +197,7 @@ if exist "agent.bundle.js" set "AGENT_FILE=agent.bundle.js"
 if not defined AGENT_FILE if exist "agent.js" set "AGENT_FILE=agent.js"
 if not defined AGENT_FILE if exist "agent\\agent.js" set "AGENT_FILE=agent\\agent.js"
 if not defined AGENT_FILE if exist "..\\agent\\agent.js" set "AGENT_FILE=..\\agent\\agent.js"
-if not defined AGENT_FILE if exist "D:\\printer\\agent\\agent.js" set "AGENT_FILE=D:\\printer\\agent.js"
+if not defined AGENT_FILE if exist "D:\\printer\\agent\\agent.js" set "AGENT_FILE=D:\\printer\\agent\\agent.js"
 if defined AGENT_FILE goto CHECK_NODE
 
 echo [SETUP] First time launch detected.
