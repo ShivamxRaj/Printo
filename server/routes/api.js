@@ -174,81 +174,79 @@ module.exports = function (io, connectedAgents) {
     const expectedPin = String(shop.pin || (shop.phone ? shop.phone.slice(-4) : '1234')).trim();
     const agentKey = getAgentAuthKey(shop.id, expectedPin);
     const serverUrl = process.env.PUBLIC_SERVER_URL || 'https://printo-production-7fad6f69.up.railway.app';
+    const safeShopName = String(shop.name || shop.id).replace(/[&|<>^()%!\r\n"]/g, ' ').trim();
 
     const batContent = `@echo off
-title Printo Desktop Print Agent - ${shop.name}
+title Printo Desktop Print Agent - ${safeShopName}
 color 0A
 echo ========================================================
 echo   Printo Desktop Auto-Print Agent
-echo   Shop: ${shop.name} (${shop.id})
+echo   Shop: ${safeShopName} - ${shop.id}
 echo ========================================================
 echo.
 
-set SHOP_ID=${shop.id}
-set AGENT_KEY=${agentKey}
-set SERVER_URL=${serverUrl}
+set "SHOP_ID=${shop.id}"
+set "AGENT_KEY=${agentKey}"
+set "SERVER_URL=${serverUrl}"
 
 cd /d "%~dp0"
 
-:: 1. Check or download standalone Printo Agent bundle
-if not exist "agent.bundle.js" (
-  if exist "agent.js" (
-    set AGENT_FILE=agent.js
-  ) else if exist "agent\\agent.js" (
-    set AGENT_FILE=agent\\agent.js
-  ) else if exist "..\\agent\\agent.js" (
-    set AGENT_FILE=..\\agent\\agent.js
-  ) else if exist "D:\\printer\\agent\\agent.js" (
-    set AGENT_FILE=D:\\printer\\agent\\agent.js
-  ) else (
-    echo [SETUP] First time launch detected.
-    echo [SETUP] Downloading Printo Agent bundle from server...
-    powershell -NoProfile -ExecutionPolicy Bypass -Command "[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; try { (New-Object Net.WebClient).DownloadFile('%SERVER_URL%/api/agent/bundle', 'agent.bundle.js'); Write-Host '[OK] Printo Agent downloaded successfully.' -ForegroundColor Green } catch { Write-Host '[ERROR] Could not download agent from server.' -ForegroundColor Red; exit 1 }"
-    set AGENT_FILE=agent.bundle.js
-  )
-) else (
-  set AGENT_FILE=agent.bundle.js
-)
+REM 1. Check or download standalone Printo Agent bundle
+set "AGENT_FILE="
+if exist "agent.bundle.js" set "AGENT_FILE=agent.bundle.js"
+if not defined AGENT_FILE if exist "agent.js" set "AGENT_FILE=agent.js"
+if not defined AGENT_FILE if exist "agent\\agent.js" set "AGENT_FILE=agent\\agent.js"
+if not defined AGENT_FILE if exist "..\\agent\\agent.js" set "AGENT_FILE=..\\agent\\agent.js"
+if not defined AGENT_FILE if exist "D:\\printer\\agent\\agent.js" set "AGENT_FILE=D:\\printer\\agent.js"
+if defined AGENT_FILE goto CHECK_NODE
 
-:: 2. Check if Node.js runtime exists
+echo [SETUP] First time launch detected.
+echo [SETUP] Downloading Printo Agent bundle from server...
+powershell -NoProfile -ExecutionPolicy Bypass -Command "[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; try { (New-Object Net.WebClient).DownloadFile('%SERVER_URL%/api/agent/bundle', 'agent.bundle.js'); Write-Host '[OK] Printo Agent downloaded successfully.' -ForegroundColor Green } catch { Write-Host '[ERROR] Could not download agent from server.' -ForegroundColor Red; exit 1 }"
+if errorlevel 1 goto DOWNLOAD_FAILED
+if not exist "agent.bundle.js" goto DOWNLOAD_FAILED
+set "AGENT_FILE=agent.bundle.js"
+
+:CHECK_NODE
+REM 2. Check if Node.js runtime exists
+set "NODE_CMD="
 where node >nul 2>nul
-if %errorlevel% neq 0 (
-  if exist "bin\\node.exe" (
-    set NODE_CMD=bin\\node.exe
-  ) else (
-    echo.
-    echo [SETUP] Node.js engine not found on this PC.
-    echo [SETUP] Downloading lightweight portable engine (1-time setup, ~10 seconds)...
-    echo.
-    powershell -NoProfile -ExecutionPolicy Bypass -Command "[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; try { if (!(Test-Path 'bin')) { New-Item -ItemType Directory -Path 'bin' | Out-Null }; Write-Host 'Fetching lightweight Node runtime...' -ForegroundColor Cyan; (New-Object Net.WebClient).DownloadFile('https://nodejs.org/dist/v20.18.0/win-x64/node.exe', 'bin\\node.exe'); Write-Host '[OK] Engine ready!' -ForegroundColor Green } catch { Write-Host '[WARN] Trying winget silent install...' -ForegroundColor Yellow; winget install OpenJS.NodeJS.LTS -e --silent --accept-source-agreements --accept-package-agreements }"
-    if exist "bin\\node.exe" (
-      set NODE_CMD=bin\\node.exe
-    ) else (
-      where node >nul 2>nul
-      if %errorlevel% equ 0 (
-        set NODE_CMD=node
-      ) else (
-        echo [ERROR] Failed to automatically setup Node.js engine.
-        echo Please install Node.js from https://nodejs.org and re-run this file.
-        pause
-        exit /b 1
-      )
-    )
-  )
-) else (
-  set NODE_CMD=node
-)
+if not errorlevel 1 set "NODE_CMD=node"
+if not defined NODE_CMD if exist "bin\\node.exe" set "NODE_CMD=bin\\node.exe"
+if defined NODE_CMD goto LAUNCH_AGENT
 
-:: 3. Launch Print Agent
 echo.
-echo [LAUNCH] Starting Printo Desktop Agent for ${shop.name}...
-%NODE_CMD% %AGENT_FILE%
-if %errorlevel% neq 0 (
+echo [SETUP] Node.js engine not found on this PC.
+echo [SETUP] Downloading lightweight portable engine [1-time setup]...
+echo.
+powershell -NoProfile -ExecutionPolicy Bypass -Command "[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; try { if (!(Test-Path 'bin')) { New-Item -ItemType Directory -Path 'bin' | Out-Null }; Write-Host 'Fetching lightweight Node runtime...' -ForegroundColor Cyan; (New-Object Net.WebClient).DownloadFile('https://nodejs.org/dist/v20.18.0/win-x64/node.exe', 'bin\\node.exe'); Write-Host '[OK] Engine ready!' -ForegroundColor Green } catch { Write-Host '[WARN] Trying winget silent install...' -ForegroundColor Yellow; winget install OpenJS.NodeJS.LTS -e --silent --accept-source-agreements --accept-package-agreements }"
+if exist "bin\\node.exe" set "NODE_CMD=bin\\node.exe"
+if not defined NODE_CMD where node >nul 2>nul && set "NODE_CMD=node"
+if defined NODE_CMD goto LAUNCH_AGENT
+
+echo [ERROR] Failed to automatically setup Node.js engine.
+echo Please install Node.js from https://nodejs.org and re-run this file.
+pause
+exit /b 1
+
+:DOWNLOAD_FAILED
+echo [ERROR] Failed to download Printo Agent bundle from server.
+echo Please check your internet connection and re-run this file.
+pause
+exit /b 1
+
+:LAUNCH_AGENT
+REM 3. Launch Print Agent
+echo.
+echo [LAUNCH] Starting Printo Desktop Agent for ${safeShopName}...
+"%NODE_CMD%" "%AGENT_FILE%"
+set "EXIT_CODE=%errorlevel%"
+if not "%EXIT_CODE%"=="0" (
   echo.
-  echo [ERROR] Agent stopped unexpectedly (Exit code: %errorlevel%).
+  echo [ERROR] Agent stopped unexpectedly with exit code %EXIT_CODE%.
   pause
 )
-`;
+`.replace(/\r?\n/g, '\r\n');
     res.setHeader('Content-Type', 'application/x-bat');
     res.setHeader('Content-Disposition', `attachment; filename="start-${shop.id}-agent.bat"`);
     res.send(batContent);
