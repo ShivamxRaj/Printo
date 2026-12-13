@@ -82,7 +82,9 @@ const io = new Server(server, {
   cors: {
     origin: '*',
     methods: ['GET', 'POST']
-  }
+  },
+  pingInterval: 15000,
+  pingTimeout: 30000
 });
 
 // Map of shopId -> socket instance for connected Windows Desktop Print Agents

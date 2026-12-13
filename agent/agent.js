@@ -211,7 +211,8 @@ function silentPrintPdf(filePath, printerName, copies = 1) {
 console.log(`[CONNECTING] Connecting to Printo Server at ${SERVER_URL}...`);
 const socket = io(SERVER_URL, {
   reconnection: true,
-  reconnectionDelay: 2000,
+  reconnectionDelay: 1000,
+  reconnectionDelayMax: 5000,
   reconnectionAttempts: Infinity
 });
 
@@ -237,8 +238,8 @@ socket.on('agent_auth_failed', (data) => {
   console.error(`   Check that SHOP_ID and PIN/AGENT_KEY match the registered shopkeeper credentials.\n`);
 });
 
-socket.on('disconnect', () => {
-  console.log(`\n🔴 [DISCONNECTED] Lost connection to Printo Server. Reconnecting in background...`);
+socket.on('disconnect', (reason) => {
+  console.log(`\n🔴 [DISCONNECTED] Lost connection to Printo Server (${reason}). Reconnecting in background...`);
 });
 
 // Real-time print job listener!
