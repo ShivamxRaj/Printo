@@ -8,6 +8,83 @@ import NotFoundPage from './components/NotFoundPage';
 import LegalPage from './components/LegalPage';
 import { API_BASE } from './config';
 
+const SEO_CONFIG = {
+  landing: {
+    title: 'Printo — Smart Self-Service QR Printing SaaS for Xerox Shops',
+    description: 'Turn any shop printer into a self-service QR print kiosk with Printo. Customers scan QR, upload PDFs or Aadhaar, pay via UPI, and auto-print securely.',
+    canonical: 'https://www.getprinto.in/',
+    robots: 'index, follow'
+  },
+  contact: {
+    title: 'Contact Us | Printo',
+    description: 'Get in touch with Printo for shop onboarding, print agent support, payment setup, or partnership inquiries across India.',
+    canonical: 'https://www.getprinto.in/contact',
+    robots: 'index, follow'
+  },
+  privacy: {
+    title: 'Privacy Policy | Printo',
+    description: 'Learn how Printo protects customer documents with signed access tokens and automatic file deletion within 30 seconds after printing.',
+    canonical: 'https://www.getprinto.in/privacy',
+    robots: 'index, follow'
+  },
+  terms: {
+    title: 'Terms & Conditions | Printo',
+    description: 'Read the Terms and Conditions governing shopkeepers and customers using the Printo self-service QR printing platform.',
+    canonical: 'https://www.getprinto.in/terms',
+    robots: 'index, follow'
+  },
+  refund: {
+    title: 'Refund & Cancellation Policy | Printo',
+    description: 'Review Printo refund and cancellation policies for failed print jobs and UPI transactions at partner print shops.',
+    canonical: 'https://www.getprinto.in/refund',
+    robots: 'index, follow'
+  },
+  dashboard: {
+    title: 'Shopkeeper Dashboard | Printo',
+    description: 'Private shopkeeper portal for managing live print queues, printer agent status, and shop pricing.',
+    canonical: 'https://www.getprinto.in/dashboard',
+    robots: 'noindex, nofollow'
+  },
+  customer: {
+    title: 'Instant Print | Printo',
+    description: 'Self-service QR document upload and instant UPI print checkout.',
+    canonical: 'https://www.getprinto.in/',
+    robots: 'noindex, nofollow'
+  },
+  standee: {
+    title: 'Counter Standee Poster | Printo',
+    description: 'Printable QR counter standee poster for Printo partner shops.',
+    canonical: 'https://www.getprinto.in/',
+    robots: 'noindex, nofollow'
+  },
+  '404': {
+    title: 'Page Not Found | Printo',
+    description: 'The requested page could not be found on Printo.',
+    canonical: 'https://www.getprinto.in/',
+    robots: 'noindex, nofollow'
+  }
+};
+
+function upsertMeta(name, content) {
+  let el = document.querySelector(`meta[name="${name}"]`);
+  if (!el) {
+    el = document.createElement('meta');
+    el.setAttribute('name', name);
+    document.head.appendChild(el);
+  }
+  el.setAttribute('content', content);
+}
+
+function upsertCanonical(href) {
+  let el = document.querySelector('link[rel="canonical"]');
+  if (!el) {
+    el = document.createElement('link');
+    el.setAttribute('rel', 'canonical');
+    document.head.appendChild(el);
+  }
+  el.setAttribute('href', href);
+}
+
 export default function App() {
   const [currentRoute, setCurrentRoute] = useState('landing'); // 'landing', 'customer', 'dashboard', 'standee', '404'
   const [shops, setShops] = useState([]);
@@ -113,6 +190,15 @@ export default function App() {
       setCurrentRoute('404');
     }
   }, []);
+
+  // Apply dynamic per-route SEO meta tags (canonical, description, robots noindex for private/shop routes)
+  useEffect(() => {
+    const seo = SEO_CONFIG[currentRoute] || SEO_CONFIG.landing;
+    document.title = seo.title;
+    upsertMeta('description', seo.description);
+    upsertMeta('robots', seo.robots);
+    upsertCanonical(seo.canonical);
+  }, [currentRoute]);
 
   const handleShopCreated = (newShop) => {
     fetchShops();

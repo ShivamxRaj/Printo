@@ -3,32 +3,40 @@
   <!-- Homepage / Landing Page -->
   <url>
     <loc>https://www.getprinto.in/</loc>
-    <lastmod>2026-11-17</lastmod>
+    <lastmod>2026-12-15</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
-  
-  <!-- Shopkeeper Dashboard Portal -->
-  <url>
-    <loc>https://www.getprinto.in/dashboard</loc>
-    <lastmod>2026-11-17</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.8</priority>
-  </url>
 
-  <!-- Default Self-Service Customer Page -->
+  <!-- Contact Page -->
   <url>
-    <loc>https://www.getprinto.in/s/shivam</loc>
-    <lastmod>2026-11-17</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.9</priority>
-  </url>
-
-  <!-- Counter Standee Poster -->
-  <url>
-    <loc>https://www.getprinto.in/standee/shivam</loc>
-    <lastmod>2026-11-17</lastmod>
+    <loc>https://www.getprinto.in/contact</loc>
+    <lastmod>2026-12-15</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
+    <priority>0.6</priority>
+  </url>
+
+  <!-- Privacy Policy -->
+  <url>
+    <loc>https://www.getprinto.in/privacy</loc>
+    <lastmod>2026-12-15</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+
+  <!-- Terms & Conditions -->
+  <url>
+    <loc>https://www.getprinto.in/terms</loc>
+    <lastmod>2026-12-15</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+
+  <!-- Refund & Cancellation Policy -->
+  <url>
+    <loc>https://www.getprinto.in/refund</loc>
+    <lastmod>2026-12-15</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
   </url>
 </urlset>
