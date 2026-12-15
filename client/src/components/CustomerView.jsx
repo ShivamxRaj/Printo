@@ -8,6 +8,46 @@ import confetti from 'canvas-confetti';
 import { io } from 'socket.io-client';
 import { API_BASE, SOCKET_URL } from '../config';
 
+// Compress large mobile camera photos to ~200KB (1600px max) to prevent Android Chrome low-memory crashes
+async function compressIdImage(file, maxDim = 1600, quality = 0.85) {
+  if (!file || !file.type.startsWith('image/')) return file;
+  if (file.size <= 350 * 1024) return file; // Already small enough
+  return new Promise((resolve) => {
+    const img = new Image();
+    const objectUrl = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(objectUrl);
+      let { width, height } = img;
+      if (width > maxDim || height > maxDim) {
+        const ratio = Math.min(maxDim / width, maxDim / height);
+        width = Math.round(width * ratio);
+        height = Math.round(height * ratio);
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, width, height);
+      canvas.toBlob(
+        (blob) => {
+          canvas.width = 0;
+          canvas.height = 0;
+          if (!blob) return resolve(file);
+          const cleanName = (file.name || 'id-card.jpg').replace(/\.[^.]+$/, '.jpg');
+          resolve(new File([blob], cleanName, { type: 'image/jpeg' }));
+        },
+        'image/jpeg',
+        quality
+      );
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      resolve(file);
+    };
+    img.src = objectUrl;
+  });
+}
+
 export default function CustomerView({ shopId = 'shivam' }) {
   const [shop, setShop] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -261,22 +301,28 @@ export default function CustomerView({ shopId = 'shivam' }) {
     }
   };
 
-  const handleFrontChange = (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      setFrontImage(file);
-      setFrontPreview(URL.createObjectURL(file));
-      if (backImage) handleIdCardMerge(file, backImage);
-    }
+  const handleFrontChange = async (e) => {
+    const rawFile = e.target.files?.[0];
+    if (!rawFile) return;
+    const file = await compressIdImage(rawFile);
+    setFrontImage(file);
+    setFrontPreview((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return URL.createObjectURL(file);
+    });
+    if (backImage) handleIdCardMerge(file, backImage);
   };
 
-  const handleBackChange = (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      setBackImage(file);
-      setBackPreview(URL.createObjectURL(file));
-      if (frontImage) handleIdCardMerge(frontImage, file);
-    }
+  const handleBackChange = async (e) => {
+    const rawFile = e.target.files?.[0];
+    if (!rawFile) return;
+    const file = await compressIdImage(rawFile);
+    setBackImage(file);
+    setBackPreview((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return URL.createObjectURL(file);
+    });
+    if (frontImage) handleIdCardMerge(frontImage, file);
   };
 
   // Create order & show payment screen
