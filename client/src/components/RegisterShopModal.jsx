@@ -14,12 +14,12 @@ export default function RegisterShopModal({
 
   useEffect(() => {
     if (isOpen) {
-      setMode('register');
+      setMode(initialMode || 'register');
       setLoginError('');
       setMatchedShops(null);
       setCreatedShop(null);
     }
-  }, [isOpen]);
+  }, [isOpen, initialMode]);
 
   // Registration Form State
   const [shopName, setShopName] = useState('');
@@ -33,6 +33,7 @@ export default function RegisterShopModal({
   // Login Form State
   const [loginPhone, setLoginPhone] = useState('');
   const [loginError, setLoginError] = useState('');
+  const [loginLoading, setLoginLoading] = useState(false);
   const [matchedShops, setMatchedShops] = useState(null);
 
   if (!isOpen) return null;
@@ -85,14 +86,14 @@ export default function RegisterShopModal({
         alert(data.error || 'Failed to register shop');
       }
     } catch (err) {
-      alert('Network error registering shop');
+      alert(`Network error registering shop: ${err?.message || 'Server unreachable (try again in 20s if waking up)'}`);
     } finally {
       setLoading(false);
     }
   };
 
-  // Login handler
-  const handleLoginSubmit = (e) => {
+  // Login handler (fetches fresh shop list if cache is empty or no match yet)
+  const handleLoginSubmit = async (e) => {
     e.preventDefault();
     setLoginError('');
     setMatchedShops(null);
@@ -103,10 +104,34 @@ export default function RegisterShopModal({
       return;
     }
 
-    const matches = shops.filter(s => {
+    let shopList = Array.isArray(shops) ? shops : [];
+    let matches = shopList.filter(s => {
       const p = (s.phone || '').trim().replace(/\D/g, '').slice(-10);
       return p && p === cleanInput;
     });
+
+    if (matches.length === 0) {
+      setLoginLoading(true);
+      try {
+        const res = await fetch(`${API_BASE}/api/shops`);
+        if (res.ok) {
+          const fresh = await res.json();
+          if (Array.isArray(fresh)) {
+            shopList = fresh;
+            matches = shopList.filter(s => {
+              const p = (s.phone || '').trim().replace(/\D/g, '').slice(-10);
+              return p && p === cleanInput;
+            });
+          }
+        }
+      } catch (err) {
+        setLoginError('Server is waking up or unreachable. Please wait 15 seconds and try again.');
+        setLoginLoading(false);
+        return;
+      } finally {
+        setLoginLoading(false);
+      }
+    }
 
     if (matches.length === 0) {
       setLoginError('No shop linked with this number');
@@ -224,9 +249,10 @@ export default function RegisterShopModal({
 
                 <button
                   type="submit"
-                  className="w-full py-3.5 bg-[#b84b00] hover:bg-[#9f4000] text-white font-bold text-xs uppercase tracking-wider rounded-xl shadow-lg shadow-[#b84b00]/25 transition-all cursor-pointer text-center"
+                  disabled={loginLoading}
+                  className="w-full py-3.5 bg-[#b84b00] hover:bg-[#9f4000] disabled:opacity-60 text-white font-bold text-xs uppercase tracking-wider rounded-xl shadow-lg shadow-[#b84b00]/25 transition-all cursor-pointer text-center"
                 >
-                  Open Dashboard
+                  {loginLoading ? 'Finding Your Shop...' : 'Open Dashboard'}
                 </button>
               </form>
             ) : (
