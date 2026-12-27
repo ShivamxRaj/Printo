@@ -268,22 +268,24 @@ app.use((err, req, res, next) => {
 });
 
 const PORT = process.env.PORT || 4986;
-server.listen(PORT, '0.0.0.0', () => {
-  console.log(`====================================================`);
-  console.log(`🚀 Printo SaaS Gateway running securely on port ${PORT}`);
-  console.log(`📱 Customer Portal: http://localhost:${PORT}/s/shivam`);
-  console.log(`🖥️  Shopkeeper Admin: http://localhost:${PORT}/dashboard`);
-  console.log(`🖨️  Print Standee Poster: http://localhost:${PORT}/standee/shivam`);
-  console.log(`====================================================`);
-});
+db.initSupabase().finally(() => {
+  server.listen(PORT, '0.0.0.0', () => {
+    console.log(`====================================================`);
+    console.log(`🚀 Printo SaaS Gateway running securely on port ${PORT}`);
+    console.log(`📱 Customer Portal: http://localhost:${PORT}/s/shivam`);
+    console.log(`🖥️  Shopkeeper Admin: http://localhost:${PORT}/dashboard`);
+    console.log(`🖨️  Print Standee Poster: http://localhost:${PORT}/standee/shivam`);
+    console.log(`====================================================`);
+  });
 
-// Also bind port 5000 for local dev if PORT is not 5000
-if (String(PORT) !== '5000') {
-  try {
-    const localDevServer = http.createServer(app);
-    io.attach(localDevServer);
-    localDevServer.listen(5000, '0.0.0.0', () => {
-      console.log(`🔌 Dual listener active on port 5000`);
-    }).on('error', () => {});
-  } catch (e) {}
-}
+  // Also bind port 5000 for local dev if PORT is not 5000
+  if (String(PORT) !== '5000') {
+    try {
+      const localDevServer = http.createServer(app);
+      io.attach(localDevServer);
+      localDevServer.listen(5000, '0.0.0.0', () => {
+        console.log(`🔌 Dual listener active on port 5000`);
+      }).on('error', () => {});
+    } catch (e) {}
+  }
+});

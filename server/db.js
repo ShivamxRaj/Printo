@@ -4,6 +4,54 @@ const crypto = require('crypto');
 const { cleanObject, sanitizeText, sanitizePositiveInt } = require('./security');
 
 const DB_FILE = path.join(__dirname, 'data.json');
+const SUPABASE_URL = (process.env.SUPABASE_URL || '').replace(/\/+$/, '');
+const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+const HAS_SUPABASE = Boolean(SUPABASE_URL && SUPABASE_KEY);
+
+function supabaseHeaders(extra = {}) {
+  return {
+    'apikey': SUPABASE_KEY,
+    'Authorization': `Bearer ${SUPABASE_KEY}`,
+    'Content-Type': 'application/json',
+    ...extra
+  };
+}
+
+async function syncRowToSupabase(table, row) {
+  if (!HAS_SUPABASE) return;
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}`, {
+      method: 'POST',
+      headers: supabaseHeaders({ 'Prefer': 'resolution=merge-duplicates,return=minimal' }),
+      body: JSON.stringify(row)
+    });
+    if (!res.ok) {
+      const txt = await res.text();
+      console.error(`[SUPABASE SYNC ERROR] ${table}:`, res.status, txt);
+    }
+  } catch (err) {
+    console.error(`[SUPABASE SYNC ERROR] ${table}:`, err.message);
+  }
+}
+
+function syncShop(shop) {
+  if (!HAS_SUPABASE || !shop) return;
+  syncRowToSupabase('printo_shops', {
+    id: shop.id,
+    data: shop,
+    updated_at: shop.updatedAt || new Date().toISOString()
+  });
+}
+
+function syncOrder(order) {
+  if (!HAS_SUPABASE || !order) return;
+  syncRowToSupabase('printo_orders', {
+    id: order.id,
+    shop_id: order.shopId,
+    created_at: order.createdAt || new Date().toISOString(),
+    data: order
+  });
+}
 
 // Default initial state
 const defaultData = {
@@ -139,6 +187,7 @@ const db = {
     }
 
     writeDb(data);
+    syncShop(sanitizedShop);
     return sanitizePublicShop(sanitizedShop);
   },
 
@@ -150,6 +199,7 @@ const db = {
       if (activePrinter) shop.activePrinter = sanitizeText(activePrinter, 100);
       shop.lastSeen = new Date().toISOString();
       writeDb(data);
+      syncShop(shop);
       return sanitizePublicShop(shop);
     }
     return null;
@@ -191,6 +241,7 @@ const db = {
     }
 
     writeDb(data);
+    syncOrder(order);
     return order;
   },
 
@@ -230,9 +281,48 @@ const db = {
       }
       data.orders[index] = { ...data.orders[index], ...sanitizedUpdates, updatedAt: new Date().toISOString() };
       writeDb(data);
+      syncOrder(data.orders[index]);
       return data.orders[index];
     }
     return null;
+  },
+
+  async initSupabase() {
+    if (!HAS_SUPABASE) {
+      console.log('📁 [DB] Running on local data.json (set SUPABASE_URL & SUPABASE_SERVICE_ROLE_KEY for permanent cloud storage)');
+      return;
+    }
+    try {
+      const [shopsRes, ordersRes] = await Promise.all([
+        fetch(`${SUPABASE_URL}/rest/v1/printo_shops?select=data`, { headers: supabaseHeaders() }),
+        fetch(`${SUPABASE_URL}/rest/v1/printo_orders?select=data&order=created_at.desc&limit=500`, { headers: supabaseHeaders() })
+      ]);
+
+      if (!shopsRes.ok || !ordersRes.ok) {
+        console.error('[SUPABASE INIT ERROR] Tables missing or invalid key:', shopsRes.status, ordersRes.status);
+        return;
+      }
+
+      const remoteShops = (await shopsRes.json()).map(r => r.data).filter(Boolean);
+      const remoteOrders = (await ordersRes.json()).map(r => r.data).filter(Boolean);
+      const localData = readDb();
+
+      if (remoteShops.length === 0 && localData.shops.length > 0) {
+        console.log(`☁️ [SUPABASE] Seeding ${localData.shops.length} shops and ${localData.orders.length} orders to Supabase...`);
+        await Promise.all([
+          ...localData.shops.map(s => syncRowToSupabase('printo_shops', { id: s.id, data: s, updated_at: s.updatedAt || new Date().toISOString() })),
+          ...localData.orders.map(o => syncRowToSupabase('printo_orders', { id: o.id, shop_id: o.shopId, created_at: o.createdAt || new Date().toISOString(), data: o }))
+        ]);
+      } else {
+        writeDb({
+          shops: remoteShops.length > 0 ? remoteShops : localData.shops,
+          orders: remoteOrders
+        });
+        console.log(`☁️ [SUPABASE] Loaded ${remoteShops.length} shops & ${remoteOrders.length} orders permanently from Supabase!`);
+      }
+    } catch (err) {
+      console.error('[SUPABASE INIT ERROR]:', err.message);
+    }
   }
 };
 
