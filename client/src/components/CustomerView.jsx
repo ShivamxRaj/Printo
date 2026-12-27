@@ -419,9 +419,11 @@ export default function CustomerView({ shopId = 'shivam' }) {
       <header className="bg-white border-b border-slate-200/80 sticky top-0 z-30 shadow-xs">
         <div className="max-w-lg mx-auto px-3.5 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#b84b00] flex items-center justify-center text-white font-bold shrink-0 shadow-sm shadow-amber-900/20">
-              <Printer className="w-4 h-4 sm:w-5 sm:h-5" />
-            </div>
+            <img
+              src="/printo-icon.png"
+              alt="Printo"
+              className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl object-contain bg-white p-1 border border-slate-200 shrink-0 shadow-sm"
+            />
             <div className="min-w-0">
               <h1 className="font-bold text-slate-900 text-sm sm:text-base leading-tight truncate">
                 {shop?.name || 'Shivam'}

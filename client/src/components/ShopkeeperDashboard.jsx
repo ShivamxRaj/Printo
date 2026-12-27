@@ -269,9 +269,11 @@ export default function ShopkeeperDashboard({ shopId = 'shivam', onOpenRegisterM
       <header className="bg-slate-900 text-white border-b border-slate-800">
         <div className="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#b84b00] flex items-center justify-center text-white font-bold shadow-md shadow-amber-900/20">
-              <Printer className="w-5 h-5" />
-            </div>
+            <img
+              src="/printo-icon.png"
+              alt="Printo"
+              className="w-10 h-10 rounded-xl object-contain bg-white p-1 shadow-md shadow-amber-900/20"
+            />
             <div>
               <div className="flex items-center gap-2">
                 <h1 className="font-bold text-lg text-white">{shopName}</h1>

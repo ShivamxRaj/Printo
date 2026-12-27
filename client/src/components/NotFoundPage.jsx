@@ -18,9 +18,11 @@ export default function NotFoundPage({ onGoHome, onGoDashboard, onSearchShop }) 
       <header className="border-b border-slate-200 bg-white px-6 py-4">
         <div className="max-w-6xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="w-9 h-9 rounded-xl bg-[#b84b00] text-white flex items-center justify-center font-bold">
-              <Printer className="w-5 h-5" />
-            </div>
+            <img
+              src="/printo-icon.png"
+              alt="Printo"
+              className="w-9 h-9 rounded-xl object-contain bg-white p-1 border border-slate-200 shadow-sm"
+            />
             <span className="text-xl font-black text-slate-900 tracking-tight">
               Print<span className="text-[#b84b00]">o</span>
             </span>
