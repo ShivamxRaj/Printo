@@ -220,6 +220,11 @@ app.get('/dashboard', (req, res) => {
   res.redirect(`${FRONTEND_ORIGIN}/dashboard`);
 });
 
+// Health check endpoint for UptimeRobot & Render keep-alive
+app.get('/health', (req, res) => {
+  res.status(200).json({ status: 'ok', service: 'printo-api', timestamp: new Date().toISOString() });
+});
+
 // Serve frontend static build and SEO root files (when client/dist exists)
 const CLIENT_DIST = path.join(__dirname, '../client/dist');
 if (fs.existsSync(CLIENT_DIST)) {
@@ -240,6 +245,10 @@ if (fs.existsSync(CLIENT_DIST)) {
     } else {
       next();
     }
+  });
+} else {
+  app.get('/', (req, res) => {
+    res.status(200).json({ status: 'ok', service: 'printo-api', frontend: FRONTEND_ORIGIN });
   });
 }
 
