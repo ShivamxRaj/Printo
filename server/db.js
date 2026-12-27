@@ -9,12 +9,16 @@ const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
 const HAS_SUPABASE = Boolean(SUPABASE_URL && SUPABASE_KEY);
 
 function supabaseHeaders(extra = {}) {
-  return {
+  const headers = {
     'apikey': SUPABASE_KEY,
-    'Authorization': `Bearer ${SUPABASE_KEY}`,
     'Content-Type': 'application/json',
     ...extra
   };
+  // Legacy JWT service_role keys require Authorization Bearer; new sb_secret_ keys use apikey header
+  if (!SUPABASE_KEY.startsWith('sb_')) {
+    headers['Authorization'] = `Bearer ${SUPABASE_KEY}`;
+  }
+  return headers;
 }
 
 async function syncRowToSupabase(table, row) {
