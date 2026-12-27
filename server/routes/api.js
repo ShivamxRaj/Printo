@@ -173,7 +173,7 @@ module.exports = function (io, connectedAgents) {
 
     const expectedPin = String(shop.pin || (shop.phone ? shop.phone.slice(-4) : '1234')).trim();
     const agentKey = getAgentAuthKey(shop.id, expectedPin);
-    const serverUrl = process.env.PUBLIC_SERVER_URL || 'https://printo-production-7fad6f69.up.railway.app';
+    const serverUrl = process.env.PUBLIC_SERVER_URL || 'https://printo-api-n2ud.onrender.com';
     const safeShopName = String(shop.name || shop.id).replace(/[&|<>^()%!\r\n"]/g, ' ').trim();
 
     const batContent = `@echo off
@@ -743,7 +743,7 @@ if not "%EXIT_CODE%"=="0" (
       }
       if (!frontendOrigin) {
         const host = req.get('host');
-        if (host && host.includes('railway.app')) {
+        if (host && (host.includes('railway.app') || host.includes('onrender.com'))) {
           frontendOrigin = 'https://getprinto.in';
         } else {
           frontendOrigin = `${req.protocol}://${host}`;

@@ -7,7 +7,7 @@ echo ========================================================
 echo.
 set /p SHOP_ID="Enter your Shop ID (Press Enter for default: shivam): "
 if "%SHOP_ID%"=="" set SHOP_ID=shivam
-set SERVER_URL=https://printo-production-7fad6f69.up.railway.app
+set SERVER_URL=https://printo-api-n2ud.onrender.com
 echo.
 echo [CONNECTING] Shop: %SHOP_ID%
 echo [SERVER] %SERVER_URL%

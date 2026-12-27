@@ -110,6 +110,7 @@ function downloadFile(url, destPath) {
       const isAllowedHost = 
         parsed.host === serverHost || 
         parsed.host.endsWith('railway.app') || 
+        parsed.host.endsWith('onrender.com') || 
         parsed.host.endsWith('getprinto.in') || 
         parsed.host === 'localhost' || 
         parsed.host === '127.0.0.1' ||
